@@ -232,6 +232,10 @@ export default function Admin() {
   const [images, setImages] = useState(null);
   const [current, setCurrent] = useState(null);
   const [slackInfo, setSlackInfo] = useState({ externalChange: false, slackAvatar: null, slackVerified: false });
+  const [schedule, setSchedule] = useState({ everyMinutes: 0, nextAt: null });
+  const [minutesInput, setMinutesInput] = useState('');
+  const [nowTs, setNowTs] = useState(Date.now());
+  const tickInFlight = useRef(false);
   const [status, setStatus] = useState(null);
   const [editing, setEditing] = useState(null);
   const [dragOver, setDragOver] = useState(false);
@@ -253,6 +257,7 @@ export default function Admin() {
       slackAvatar: data.slackAvatar || null,
       slackVerified: !!data.slackVerified,
     });
+    if (data.schedule) setSchedule(data.schedule);
   }, []);
 
   useEffect(() => {
@@ -435,6 +440,35 @@ export default function Admin() {
     input.value = '';
   };
 
+  // Countdown clock: tick every second; when the schedule comes due, call
+  // /api/tick so the rotation happens on time while this page is open.
+  useEffect(() => {
+    if (!authKey) return;
+    const interval = setInterval(() => setNowTs(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [authKey]);
+
+  useEffect(() => {
+    if (!authKey || !schedule.everyMinutes || !schedule.nextAt) return;
+    if (nowTs < schedule.nextAt || tickInFlight.current) return;
+    tickInFlight.current = true;
+    fetch('/api/tick', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.rotated) setStatus(`⏱ auto-rotated to ${data.name}`);
+        return load(authKey);
+      })
+      .catch(() => { /* next second's check will retry */ })
+      .then(() => { tickInFlight.current = false; });
+  }, [authKey, nowTs, schedule, load]);
+
+  const saveSchedule = (everyMinutes) =>
+    api('/api/admin/schedule', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ everyMinutes }),
+    }, everyMinutes > 0 ? `⏱ auto-rotation on: every ${everyMinutes} minute(s)` : '⏱ auto-rotation turned off');
+
   // Keep the gallery (and the "current pfp" badge) fresh: refresh when the
   // tab regains focus and every 30s in the background, so changes made from
   // Slack (/tpfp) show up without a manual reload.
@@ -527,6 +561,37 @@ export default function Admin() {
             <p style={{ color: '#555', fontSize: '0.8rem', margin: '0 0 1rem' }}>
               tip: drag &amp; drop image files anywhere on this page, or paste a copied image / screenshot with Ctrl+V
             </p>
+            <div style={{ background: '#1e1e1e', border: '1px solid #2c2c2c', borderRadius: '10px', padding: '0.75rem 1rem', margin: '0 0 1rem', display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.85rem', color: '#aaa' }}>
+              <span>⏱ auto-rotation:</span>
+              {schedule.everyMinutes > 0 ? (
+                <>
+                  <strong style={{ color: '#e0e0e0' }}>every {schedule.everyMinutes} min</strong>
+                  <span style={{ color: '#ec3750', fontVariantNumeric: 'tabular-nums' }}>
+                    next change in {(() => {
+                      const s = Math.max(0, Math.ceil(((schedule.nextAt || 0) - nowTs) / 1000));
+                      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+                      const pad = (n) => String(n).padStart(2, '0');
+                      return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+                    })()}
+                  </span>
+                  <button style={btn} onClick={() => saveSchedule(0)}>turn off</button>
+                </>
+              ) : (
+                <span style={{ color: '#666' }}>off</span>
+              )}
+              <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                <input type="number" min="1" max="10080" placeholder="minutes" value={minutesInput}
+                  onChange={(e) => setMinutesInput(e.target.value)}
+                  style={{ ...box, width: '5.5rem', padding: '0.3rem 0.5rem' }} />
+                <button style={btn} onClick={() => { const m = Number(minutesInput); if (m >= 1) { saveSchedule(m); setMinutesInput(''); } else { setStatus('enter how many minutes between changes (1 or more)'); } }}>
+                  set timer
+                </button>
+              </span>
+              <span style={{ width: '100%', color: '#555', fontSize: '0.72rem' }}>
+                fires on time while this page is open; when it&apos;s closed, any visit to the site also advances it.
+                for guaranteed timing 24/7, point a free pinger (e.g. cron-job.org) at /api/tick every few minutes.
+              </span>
+            </div>
             {status && <p style={{ color: '#aaa', fontSize: '0.85rem', margin: '0 0 1rem', whiteSpace: 'pre-wrap' }}>{status}</p>}
             {slackInfo.externalChange && (
               <p style={{ color: '#e8a23d', fontSize: '0.85rem', margin: '0 0 1rem' }}>

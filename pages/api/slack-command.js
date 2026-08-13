@@ -13,6 +13,8 @@ const {
   getWeights,
   weightOf,
   pickWeighted,
+  getSchedule,
+  setSchedule,
 } = require('../../lib/image-store');
 
 const MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024; // 10MB
@@ -64,6 +66,8 @@ const HELP = [
   '`/tpfp add <image-url>` — download an image into the pool',
   '`/tpfp remove <name>` — delete an image from the pool',
   '`/tpfp link` — open the admin platform (edit, preview, weights)',
+  '`/tpfp every <minutes>` — auto-rotate on a timer (e.g. `/tpfp every 10`)',
+  '`/tpfp timer` — show the timer · `/tpfp timer off` — stop it',
   '`/tpfp help` — this message',
 ].join('\n');
 
@@ -138,6 +142,33 @@ export default async (req, res) => {
       case 'link':
       case 'admin':
         return res.status(200).json(ephemeral(`🎛️ admin platform: ${baseUrl}/admin`));
+
+      case 'every': {
+        const minutes = Number(arg);
+        if (!Number.isFinite(minutes) || minutes < 1 || minutes > 10080) {
+          return res.status(200).json(ephemeral('usage: `/tpfp every <minutes>` — between 1 and 10080 (one week). example: `/tpfp every 10`'));
+        }
+        await setSchedule({ everyMinutes: minutes, nextAt: Date.now() + minutes * 60000 });
+        return res.status(200).json(ephemeral(
+          `⏱ auto-rotation set to every ${minutes} minute(s) — first change in ~${minutes} min. \`/tpfp timer off\` to stop.`
+        ));
+      }
+
+      case 'timer': {
+        if (arg.toLowerCase() === 'off') {
+          await setSchedule({ everyMinutes: 0, nextAt: null });
+          return res.status(200).json(ephemeral('⏱ auto-rotation turned off'));
+        }
+        const schedule = await getSchedule();
+        const every = Number(schedule.everyMinutes) || 0;
+        if (!every) {
+          return res.status(200).json(ephemeral('⏱ auto-rotation is off — `/tpfp every <minutes>` to turn it on'));
+        }
+        const secondsLeft = Math.max(0, Math.ceil(((schedule.nextAt || 0) - Date.now()) / 1000));
+        return res.status(200).json(ephemeral(
+          `⏱ auto-rotation: every ${every} minute(s) — next change in ${Math.floor(secondsLeft / 60)}m ${secondsLeft % 60}s`
+        ));
+      }
 
       case 'list': {
         const photos = await listImages(baseUrl);

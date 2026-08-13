@@ -65,6 +65,8 @@ export default function Home() {
       .then(res => res.json())
       .then(data => setLastLocation(data.location))
       .catch(() => setLastLocation(null));
+    // opportunistic heartbeat: if an auto-rotation is overdue, this visit triggers it
+    fetch('/api/tick').catch(() => {});
   }, []);
 
   const handleBypassSubmit = (e) => {

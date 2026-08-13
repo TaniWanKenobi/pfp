@@ -1,6 +1,6 @@
 import { WebClient } from "@slack/web-api";
 const { requireOwner } = require('../../../lib/owner-auth');
-const { listImages, getWeights, weightOf, getState } = require('../../../lib/image-store');
+const { listImages, getWeights, weightOf, getState, getSchedule } = require('../../../lib/image-store');
 
 export default async (req, res) => {
   if (!requireOwner(req, res)) return;
@@ -9,7 +9,7 @@ export default async (req, res) => {
     `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
 
   res.setHeader('Cache-Control', 'no-store');
-  const [photos, weights, state] = await Promise.all([listImages(baseUrl), getWeights(), getState()]);
+  const [photos, weights, state, schedule] = await Promise.all([listImages(baseUrl), getWeights(), getState(), getSchedule()]);
   const total = photos.reduce((sum, p) => sum + weightOf(weights, p.name), 0);
 
   // Ask Slack what the avatar ACTUALLY is right now, so the "current pfp"
@@ -45,5 +45,9 @@ export default async (req, res) => {
     externalChange,
     slackAvatar: slackProfile ? (slackProfile.image_192 || slackProfile.image_512 || null) : null,
     slackVerified: !!(slackProfile && slackProfile.avatar_hash),
+    schedule: {
+      everyMinutes: Number(schedule.everyMinutes) || 0,
+      nextAt: schedule.nextAt || null,
+    },
   });
 };

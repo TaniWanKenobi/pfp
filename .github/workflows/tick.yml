@@ -1,0 +1,16 @@
+name: pfp tick
+
+# Pings /api/tick so scheduled pfp rotations fire even when nobody is
+# visiting the site. The endpoint is public-but-powerless: it only rotates
+# when the owner's stored schedule says a rotation is due.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ping /api/tick
+        run: curl -sS --max-time 30 https://pfp-zeta-six.vercel.app/api/tick
