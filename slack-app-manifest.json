@@ -1,0 +1,37 @@
+{
+  "display_information": {
+    "name": "tanishq's pfp rotator",
+    "description": "rotates my profile picture",
+    "background_color": "#ec3750"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "pfp-rotator",
+      "always_online": false
+    },
+    "slash_commands": [
+      {
+        "command": "/tpfp",
+        "url": "https://pfp-zeta-six.vercel.app/api/slack-command",
+        "description": "change my pfp (owner only)",
+        "usage_hint": "[image name | list]",
+        "should_escape": false
+      }
+    ]
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "commands"
+      ],
+      "user": [
+        "users.profile:write"
+      ]
+    }
+  },
+  "settings": {
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "NODE_OPTIONS=--openssl-legacy-provider next build",
+    "dev": "cross-env NODE_OPTIONS=--openssl-legacy-provider next dev",
+    "build": "cross-env NODE_OPTIONS=--openssl-legacy-provider next build",
     "start": "next start"
   },
   "dependencies": {
@@ -17,5 +17,13 @@
     "react": "16.13.1",
     "react-dom": "16.13.1",
     "sharp": "^0.32.6"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3"
+  },
+  "allowScripts": {
+    "sharp@0.32.6": true,
+    "es5-ext@0.10.64": true,
+    "@ampproject/toolbox-optimizer@2.6.0": true
   }
 }

@@ -1,38 +1,25 @@
-const Redis = require('ioredis');
 const sharp = require('sharp');
-const axios = require('axios');
-
-let redis;
-function getRedis() {
-  if (!redis) {
-    redis = new Redis(process.env.REDIS_URL);
-  }
-  return redis;
-}
+const { getState } = require('../../lib/image-store');
 
 export default async (req, res) => {
   try {
-    const db = getRedis();
-    const imageUrl = await db.get('image');
-    
-    if (!imageUrl) {
+    const state = await getState();
+    if (!state.imageUrl) {
       return res.status(404).json({ error: 'No current profile picture found' });
     }
 
-    // Fetch the image
-    const response = await axios.get(imageUrl, {
-      responseType: 'arraybuffer'
-    });
+    const response = await fetch(state.imageUrl);
+    if (!response.ok) {
+      return res.status(404).json({ error: 'Current image not reachable' });
+    }
 
-    // Resize to 100x100
-    const resizedImage = await sharp(response.data)
+    const resizedImage = await sharp(Buffer.from(await response.arrayBuffer()))
       .resize(100, 100, {
         fit: 'cover',
         position: 'center'
       })
       .toBuffer();
 
-    // Set appropriate headers
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.send(resizedImage);

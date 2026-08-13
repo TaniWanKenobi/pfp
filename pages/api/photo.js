@@ -1,11 +1,14 @@
-// Next.js API route support: https://nextjs.org/docs/api-routes/introduction
-const fs = require('fs')
+// Redirects to a random image from the pool
+const { listImages } = require('../../lib/image-store');
 
-export default (req, res) => {
-  const context = require.context('../../public/images', true)
-  let photos = context.keys()
-  let photo = photos[Math.floor(Math.random() * photos.length)].replace('./', 'https://pfp.lynn.pt/images/') 
+export default async (req, res) => {
+  const baseUrl = process.env.SITE_URL ||
+    `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
+  const photos = await listImages(baseUrl);
+  if (photos.length === 0) {
+    res.statusCode = 503
+    return res.json({ error: 'No images', message: 'the image pool is empty' })
+  }
   res.statusCode = 200
-  res.redirect(photo)
+  res.redirect(photos[Math.floor(Math.random() * photos.length)].url)
 }
-

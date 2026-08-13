@@ -24,17 +24,17 @@ export default function Home() {
   return (
     <div className={styles.container}>
       <Head>
-        <title>lynn's pfp</title>
+        <title>tanishq's pfp</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <main className={styles.main}>
         <img src='/api/current/' className={styles.avatar} />
         <h1 className={styles.title + ' header-title-name'}>
-          lynn beato
+          tanishq
         </h1>
         {lastLocation && (
           <p style={{ marginBottom: '2rem', color: '#666' }}>
-            last person that changed my pfp was based in <strong>{lastLocation}</strong>
+            pfp last changed via <strong>{lastLocation}</strong>
           </p>
         )}
         <div className={styles.grid}>
@@ -44,13 +44,6 @@ export default function Home() {
           >
             <h3>pull a random image &rarr;</h3>
             <p>idk why you want ts but you can have it</p>
-          </a>
-          <a
-            href={"/api/set-profile"}
-            className={styles.card + ' post'}
-          >
-            <h3>change my pfp &rarr;</h3>
-            <p>changes my pfp on the hack club slack, have fun with it!</p>
           </a>
         </div>
         <div style={{ marginTop: '1rem', textAlign: 'center' }}>
@@ -67,7 +60,7 @@ export default function Home() {
                 fontSize: '0.9rem'
               }}
             >
-              bypass rate limit?
+              change my pfp? (owner only)
             </button>
           ) : (
             <form onSubmit={handleBypassSubmit} style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', alignItems: 'center' }}>
@@ -119,7 +112,7 @@ export default function Home() {
         </div>
       </main>
       <footer className={styles.footer}>
-        <a href="https://github.com/whatbeato/pfp">source code here</a>
+        <a href="https://github.com/TaniWanKenobi/pfp">source code here</a>
         {' • '}
         <a href="/privacy">privacy policy</a>
       </footer>

@@ -1,0 +1,7 @@
+.env
+.env.local
+.env.*.local
+.pfp-state.json
+lynn-images-backup
+node_modules
+slack-app-manifest.json
