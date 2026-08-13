@@ -36,5 +36,6 @@ yarn-error.log*
 
 # local pfp state
 .pfp-state.json
+.pfp-weights.json
 lynn-images-backup/
 .env*

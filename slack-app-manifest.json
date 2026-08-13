@@ -25,7 +25,8 @@
         "commands"
       ],
       "user": [
-        "users.profile:write"
+        "users.profile:write",
+        "users.profile:read"
       ]
     }
   },

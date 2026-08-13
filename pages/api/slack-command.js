@@ -10,6 +10,9 @@ const {
   addImage,
   removeImage,
   setState,
+  getWeights,
+  weightOf,
+  pickWeighted,
 } = require('../../lib/image-store');
 
 const MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024; // 10MB
@@ -60,6 +63,7 @@ const HELP = [
   '`/tpfp list` — show all images in the pool',
   '`/tpfp add <image-url>` — download an image into the pool',
   '`/tpfp remove <name>` — delete an image from the pool',
+  '`/tpfp link` — open the admin platform (edit, preview, weights)',
   '`/tpfp help` — this message',
 ].join('\n');
 
@@ -80,7 +84,7 @@ async function setPhotoTo(image) {
     .toBuffer();
 
   const client = new WebClient();
-  await client.users.setPhoto({
+  const slackResponse = await client.users.setPhoto({
     image: squareImageBuffer,
     token: process.env.SLACK_TOKEN,
   });
@@ -90,6 +94,7 @@ async function setPhotoTo(image) {
     imageUrl: image.url,
     changedVia: 'Slack',
     changedAt: Date.now(),
+    slackAvatarHash: (slackResponse.profile && slackResponse.profile.avatar_hash) || null,
   });
 }
 
@@ -130,11 +135,21 @@ export default async (req, res) => {
       case 'help':
         return res.status(200).json(ephemeral(HELP));
 
+      case 'link':
+      case 'admin':
+        return res.status(200).json(ephemeral(`🎛️ admin platform: ${baseUrl}/admin`));
+
       case 'list': {
         const photos = await listImages(baseUrl);
         if (photos.length === 0) return res.status(200).json(ephemeral('the image pool is empty — `/tpfp add <url>` to add one'));
+        const weights = await getWeights();
+        const total = photos.reduce((sum, p) => sum + weightOf(weights, p.name), 0);
         return res.status(200).json(ephemeral(
-          `${photos.length} image(s) in the pool:\n${photos.map((p) => `• \`${p.name}\``).join('\n')}`
+          `${photos.length} image(s) in the pool:\n${photos.map((p) => {
+            const w = weightOf(weights, p.name);
+            const share = total > 0 ? Math.round((w / total) * 100) : 0;
+            return `• \`${p.name}\` — weight ${w} (${share}%)`;
+          }).join('\n')}`
         ));
       }
 
@@ -207,7 +222,7 @@ export default async (req, res) => {
             ));
           }
         } else {
-          picked = photos[Math.floor(Math.random() * photos.length)];
+          picked = pickWeighted(photos, await getWeights());
         }
 
         await setPhotoTo(picked);

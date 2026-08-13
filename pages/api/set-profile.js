@@ -1,7 +1,7 @@
 import { WebClient } from "@slack/web-api";
 const sharp = require('sharp');
 const crypto = require('crypto');
-const { listImages, readImage, setState } = require('../../lib/image-store');
+const { listImages, readImage, setState, getWeights, pickWeighted } = require('../../lib/image-store');
 
 // Constant-time comparison so the secret can't be guessed via timing
 function secretsMatch(provided, secret) {
@@ -38,13 +38,13 @@ export default async (req, res) => {
       message: 'the image pool is empty — add some photos first'
     });
   }
-  const picked = photos[Math.floor(Math.random() * photos.length)];
+  const picked = pickWeighted(photos, await getWeights());
   const squareImageBuffer = await sharp(await readImage(picked))
     .resize(400, 400)
     .toBuffer();
 
   const client = new WebClient();
-  await client.users.setPhoto({
+  const slackResponse = await client.users.setPhoto({
     image: squareImageBuffer,
     token: process.env.SLACK_TOKEN,
   });
@@ -56,6 +56,7 @@ export default async (req, res) => {
     imageUrl: picked.url,
     changedVia: 'web',
     changedAt: Date.now(),
+    slackAvatarHash: (slackResponse.profile && slackResponse.profile.avatar_hash) || null,
   });
   res.redirect('/');
 };
