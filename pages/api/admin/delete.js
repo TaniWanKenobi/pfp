@@ -1,5 +1,13 @@
 const { requireOwner } = require('../../../lib/owner-auth');
-const { listImages, removeImage, getWeights, setWeights } = require('../../../lib/image-store');
+const {
+  listImages,
+  removeImage,
+  getWeights,
+  setWeights,
+  getOrigins,
+  setOrigins,
+  removeOriginal,
+} = require('../../../lib/image-store');
 
 export default async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -17,6 +25,12 @@ export default async (req, res) => {
   if (name in weights) {
     delete weights[name];
     await setWeights(weights);
+  }
+  const origins = await getOrigins();
+  if (name in origins) {
+    await removeOriginal(origins[name]);
+    delete origins[name];
+    await setOrigins(origins);
   }
   console.log(`Image deleted via admin: ${name}`);
   res.json({ ok: true, name, count: photos.length - 1 });

@@ -7,12 +7,16 @@ const { requireOwner } = require('../../../lib/owner-auth');
 const {
   IMAGE_EXTENSIONS,
   listImages,
+  readImage,
   addImage,
   removeImage,
   getWeights,
   setWeights,
   getState,
   setState,
+  getOrigins,
+  setOrigins,
+  saveOriginal,
 } = require('../../../lib/image-store');
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -68,11 +72,24 @@ export default async (req, res) => {
       return res.status(415).json({ error: 'Unsupported format', message: `this is a ${meta.format} file — only PNG, JPG, GIF, and WebP work here` });
     }
 
+    // Preserve the full-resolution source: the first time an image is edited,
+    // archive its current bytes as the original. Later edits keep pointing at
+    // that same original, so crops are never destructive.
+    const origins = await getOrigins();
+    let originalRef = origins[oldName];
+    if (!originalRef) {
+      originalRef = await saveOriginal(oldName, await readImage(target));
+    }
+
     // strip the old extension and any previous -<timestamp> edit suffix
     const base = oldName.replace(/\.[^.]*$/, '').replace(/-\d{13}$/, '');
     const newName = `${base}-${Date.now()}${ext}`;
 
     const added = await addImage(newName, buffer);
+
+    delete origins[oldName];
+    origins[newName] = originalRef;
+    await setOrigins(origins);
 
     const weights = await getWeights();
     if (oldName in weights) {

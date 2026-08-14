@@ -2,7 +2,7 @@
 // is never tainted by cross-origin blob URLs.
 const path = require('path');
 const { requireOwner } = require('../../../lib/owner-auth');
-const { listImages, readImage } = require('../../../lib/image-store');
+const { listImages, readImage, getOrigins, readOriginal } = require('../../../lib/image-store');
 
 const CONTENT_TYPES = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
@@ -19,8 +19,21 @@ export default async (req, res) => {
     return res.status(404).json({ error: 'Not found', message: `no image named ${name}` });
   }
 
-  const buffer = await readImage(target);
-  res.setHeader('Content-Type', CONTENT_TYPES[path.extname(name).toLowerCase()] || 'application/octet-stream');
+  // ?original=1 serves the archived full-resolution source (if this image
+  // has been edited before), so the editor always starts from the original
+  let buffer;
+  let typeFrom = name;
+  if (req.query.original) {
+    const origins = await getOrigins();
+    const ref = origins[name];
+    if (ref) {
+      buffer = await readOriginal(ref);
+      typeFrom = ref.path;
+    }
+  }
+  if (!buffer) buffer = await readImage(target);
+
+  res.setHeader('Content-Type', CONTENT_TYPES[path.extname(typeFrom).toLowerCase()] || 'application/octet-stream');
   res.setHeader('Cache-Control', 'no-store');
   res.send(buffer);
 };

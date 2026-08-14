@@ -9,6 +9,8 @@ const {
   setWeights,
   getState,
   setState,
+  getOrigins,
+  setOrigins,
 } = require('../../../lib/image-store');
 
 function sanitizeFilename(name) {
@@ -45,6 +47,13 @@ export default async (req, res) => {
     weights[newName] = weights[from];
     delete weights[from];
     await setWeights(weights);
+  }
+
+  const origins = await getOrigins();
+  if (from in origins) {
+    origins[newName] = origins[from];
+    delete origins[from];
+    await setOrigins(origins);
   }
 
   await removeImage(target);

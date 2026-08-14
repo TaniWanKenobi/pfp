@@ -27,7 +27,7 @@ function CropEditor({ image, authKey, onDone, onCancel }) {
 
   useEffect(() => {
     let objectUrl;
-    fetch(`/api/admin/fetch?name=${encodeURIComponent(image.name)}`, {
+    fetch(`/api/admin/fetch?name=${encodeURIComponent(image.name)}&original=1`, {
       headers: { 'x-auth-key': authKey },
     })
       .then((r) => { if (!r.ok) throw new Error('load failed'); return r.blob(); })
@@ -189,7 +189,7 @@ function CropEditor({ image, authKey, onDone, onCancel }) {
       <div style={{ background: '#1b1b1b', border: '1px solid #333', borderRadius: '10px', padding: '1.25rem', maxWidth: '520px', width: '100%' }}>
         <h3 style={{ margin: '0 0 0.5rem', color: '#e0e0e0', fontWeight: 500 }}>editing {image.name}</h3>
         <p style={{ margin: '0 0 0.75rem', color: '#555', fontSize: '0.75rem' }}>
-          drag the image to move it · scroll to zoom · pinch on touch screens
+          drag the image to move it · scroll to zoom · pinch on touch screens · edits always start from the full original — nothing is ever lost
         </p>
         {error && <p style={{ color: '#ec3750', fontSize: '0.85rem' }}>{error}</p>}
         {!loaded && !error && <p style={{ color: '#888' }}>loading…</p>}

@@ -38,5 +38,7 @@ yarn-error.log*
 .pfp-state.json
 .pfp-weights.json
 .pfp-schedule.json
+.pfp-origins.json
+.pfp-originals/
 lynn-images-backup/
 .env*
